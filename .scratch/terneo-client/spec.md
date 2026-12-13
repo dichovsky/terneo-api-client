@@ -62,18 +62,18 @@ Claude managed the three tasks. The table gives the Crew IDs and links to the re
 
 ### Package checks
 
-On December 14, 2026, `npm run check` passed on Node.js 26.15.0. The command completed lint, TypeScript, all 198 tests, and the build. [Package scripts](../../package.json)
+On December 14, 2026, `npm run check` passed on Node.js 26.15.0. The command completed lint, TypeScript, all 212 tests, and the build. [Package scripts](../../package.json)
 
 The second column gives coverage in the release. The third column gives coverage in a temporary copy with one additional source file. The tests did not import that file. [Coverage configuration](../../vitest.config.ts)
 
 | Measure | Release | Copy with an untested file |
 | --- | ---: | ---: |
-| Statements | 100% (335/335) | 95.44% (335/351) |
-| Branches | 100% (279/279) | 89.71% (279/311) |
-| Functions | 100% (67/67) | 80.72% (67/83) |
-| Lines | 100% (297/297) | 94.88% (297/313) |
+| Statements | 100% (337/337) | 95.46% (337/353) |
+| Branches | 100% (281/281) | 89.77% (281/313) |
+| Functions | 100% (68/68) | 80.95% (68/84) |
+| Lines | 100% (301/301) | 94.95% (301/317) |
 
-All 198 tests also passed in the copy. Its coverage check included the 16 untested functions and gave exit code 1. All four totals were below 98.01%. [Coverage configuration](../../vitest.config.ts)
+All 212 tests also passed in the copy. Its coverage check included the 16 untested functions and gave exit code 1. All four totals were below 98.01%. [Coverage configuration](../../vitest.config.ts)
 
 The `npm pack` command wrote the archive outside the repository. It contained nine JavaScript files, nine TypeScript declarations, `package.json`, `README.md`, `LICENSE`, and `.husky/install.mjs`. The archive inspection found only those 22 files. [Package file list](../../package.json)
 

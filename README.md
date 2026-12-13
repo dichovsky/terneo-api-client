@@ -65,17 +65,17 @@ await client.setScheduleDay("wednesday", [
 ]);
 ```
 
-A schedule write changes one day. The client does a check of the minutes and the temperature precision. It also uses the period limit and the temperature limits that the device supplies for floor or air control. The firmware can have other limits. For example, the air temperature range for firmware 2.3 is 5 °C to 35 °C. [Schedule](https://terneo-api.readthedocs.io/schedule.html)
+A schedule write changes one day. The client does a check of the minutes and the temperature precision. It also uses the period limit and the temperature limits that the device supplies for floor or air control. For air control, the client uses 5 °C if the lower limit is missing and 35 °C if the upper limit is missing. These are the limits for firmware 2.3. [Schedule](https://terneo-api.readthedocs.io/schedule.html)
 
-The client compares the specified values with the device response. If a write gives an empty response or a known acknowledgment, the client reads the values from the device. If the response contains only the changed day, the client reads the full week. One client completes the check before it sends the next write.
+The client compares the specified values with the device response. If a write returns the settings or the full week, the client uses those values. If the response is empty or contains only an acknowledgment, the client reads the values from the device. If the response contains only the changed day, the client reads the full week. One client completes the check before it sends the next write.
 
-After an acknowledgment or an empty body, `resetParameters()` reads the parameters once and `resetSchedule()` reads the weekly schedule once. A full response completes the reset. A lock response gives a lock error. The client sends one reset request in each case. [Reset tests](.scratch/terneo-client/issues/05-protocol-parity.md#reset-tests)
+After an acknowledgment or an empty body, `resetParameters()` reads the parameters once and `resetSchedule()` reads the weekly schedule once. A full response completes the reset. A lock response gives a lock error. The client sends one reset request in each case. [Reset tests](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/issues/05-protocol-parity.md#reset-tests)
 
 The connection can close after the device receives a write. If this occurs, read the device settings before you send the write again.
 
 ## Time limit and errors
 
-For the length header, some firmware accepts only the spelling `Content-Length`. Each built-in fetch request uses a dispatcher that sends this header with the size of the JSON body in bytes. An empty response to a read gives a protocol error with the command number. [Device measurements](.scratch/terneo-client/issues/06-empty-response.md)
+For the length header, some firmware accepts only the spelling `Content-Length`. Each built-in fetch request uses a dispatcher that sends this header with the size of the JSON body in bytes. An empty response to a read gives a protocol error with the command number. [Device measurements](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/issues/06-empty-response.md)
 
 The time limit for an operation is 5,000 milliseconds unless you set `timeoutMs`. This limit includes time in the queue, authentication, and the last read. To cancel an operation, supply an `AbortSignal` in `{ signal }` as the last argument.
 
@@ -91,9 +91,9 @@ The time limit for an operation is 5,000 milliseconds unless you set `timeoutMs`
 
 The client reads the device clock before each write that uses a key. The client calculates a nine-digit token with HMAC-SHA1 and a counter that changes at 30-second intervals in Unix time. The tests use RFC test vectors and a local HTTP server. The Terneo examples do not give a key with its related test token.
 
-On December 14, 2026, the built package read telemetry, parameters, the weekly schedule, and device time directly from one thermostat on Node.js 26.15.0. Each read returned a serial number and raw data. This test used only reads. [Direct device test](.scratch/terneo-client/issues/06-empty-response.md#direct-test-of-the-built-package)
+On December 14, 2026, the built package read telemetry, parameters, the weekly schedule, and device time directly from one thermostat on Node.js 26.15.0. Each read returned a serial number and raw data. This test used only reads. [Direct device test](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/issues/06-empty-response.md#direct-test-of-the-built-package)
 
-An earlier test recorded on December 13, 2026, used a signed write on an RZX thermostat with an active LAN lock. A second read gave the same display brightness. [Earlier authentication test](.scratch/terneo-client/issues/04-authentication.md#physical-test)
+An earlier test recorded on December 13, 2026, used a signed write on an RZX thermostat with an active LAN lock. A second read gave the same display brightness. [Earlier authentication test](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/issues/04-authentication.md#physical-test)
 
 ## Development
 
@@ -104,13 +104,13 @@ The package checks include oxlint, TypeScript, Vitest with coverage, and the pac
 
 Use `npm run test:coverage` for the coverage report. The report gives the totals for statements, branches, functions, and lines in the client source files. Each total must be more than 98%.
 
-All technical text in the repository must use ASD-STE100 Simplified Technical English, Issue 9. This includes documentation, comments, test descriptions, and error messages. [Writing standard](https://www.asd-ste100.org/about_STE.html) · [Glossary](GLOSSARY.md)
+All technical text in the repository must use ASD-STE100 Simplified Technical English, Issue 9. This includes documentation, comments, test descriptions, and error messages. [Writing standard](https://www.asd-ste100.org/about_STE.html) · [Glossary](https://github.com/dichovsky/terneo-api-client/blob/main/GLOSSARY.md)
 
-The plan and decision records give the requirements for the client. [Implementation plan](.scratch/terneo-client/spec.md) · [Wayfinder map](.scratch/terneo-client/map.md)
+The plan and decision records give the requirements for the client. [Implementation plan](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/spec.md) · [Wayfinder map](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/map.md)
 
 ### Use Crew for development
 
-Install Crew with Node.js 26. Open a terminal in the repository and run these commands.
+Open a terminal in the repository. Run these commands with Node.js 26.
 
 ```sh
 npm install --global @dichovsky/crew@0.1.1
@@ -121,7 +121,7 @@ crew setup antigravity-cli --project
 crew doctor
 ```
 
-Open one terminal in the repository for each role. Start the application and enter the command in the last column. [Team configuration](.crew/teams/dev.yaml) · [Crew instructions](https://github.com/dichovsky/crew)
+Open one terminal in the repository for each role. Start the application for that role. Enter the command in the last column. [Team configuration](https://github.com/dichovsky/terneo-api-client/blob/main/.crew/teams/dev.yaml) · [Crew instructions](https://github.com/dichovsky/crew)
 
 | Role | Application | Command in the application |
 | --- | --- | --- |

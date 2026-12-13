@@ -21,6 +21,10 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+function needsReadAfterWrite(raw: unknown, field: "par" | "tt"): boolean {
+  return isAcknowledgment(raw) && !(isRecord(raw) && Object.hasOwn(raw, field));
+}
+
 function isDayEcho(raw: unknown, requested: Record<string, unknown>): boolean {
   if (!isRecord(raw) || !isRecord(raw.tt)) return false;
   const days = Object.keys(raw.tt);
@@ -73,7 +77,7 @@ export class TerneoClient {
     const par = encodeParameters(expected);
     return this.#mutate(options, async (sn, signal) => {
       const raw = await this.#write(sn, { par }, signal);
-      const state = parseParameters(isAcknowledgment(raw) ? await this.#post({ cmd: 1 }, signal) : raw);
+      const state = parseParameters(needsReadAfterWrite(raw, "par") ? await this.#post({ cmd: 1 }, signal) : raw);
       for (const key of Object.keys(expected) as (keyof ParameterChanges)[]) {
         if (state[key] !== expected[key]) {
           throw new TerneoProtocolError(`The device response does not contain the specified value for ${key}.`);
@@ -84,13 +88,12 @@ export class TerneoClient {
   }
 
   async setScheduleDay(day: Weekday, periods: readonly SchedulePeriod[], options: RequestOptions = {}): Promise<Schedule> {
-    const tt = encodeScheduleDay(day, periods);
-    const expected = periods.map(({ minuteOfDay, temperatureCelsius }) => ({ minuteOfDay, temperatureCelsius }));
+    const { tt, expected } = encodeScheduleDay(day, periods);
     return this.#mutate(options, async (sn, signal) => {
       const parameters = parseParameters(await this.#post({ cmd: 1 }, signal));
       validateScheduleLimits(expected, parameters);
       const raw = await this.#write(sn, { tt }, signal);
-      const needsWeek = isAcknowledgment(raw) || isDayEcho(raw, tt);
+      const needsWeek = needsReadAfterWrite(raw, "tt") || isDayEcho(raw, tt);
       const state = parseSchedule(needsWeek ? await this.#post({ cmd: 2 }, signal) : raw);
       const actual = state.days[day];
       const matches = actual.length === expected.length && actual.every((period, i) => {
@@ -105,16 +108,14 @@ export class TerneoClient {
   async resetParameters(options: RequestOptions = {}): Promise<Parameters> {
     return this.#mutate(options, async (sn, signal) => {
       const raw = await this.#write(sn, { cmd: 5 }, signal);
-      const needsRead = isAcknowledgment(raw) && !(isRecord(raw) && "par" in raw);
-      return parseParameters(needsRead ? await this.#post({ cmd: 1 }, signal) : raw);
+      return parseParameters(needsReadAfterWrite(raw, "par") ? await this.#post({ cmd: 1 }, signal) : raw);
     });
   }
 
   async resetSchedule(options: RequestOptions = {}): Promise<Schedule> {
     return this.#mutate(options, async (sn, signal) => {
       const raw = await this.#write(sn, { cmd: 6 }, signal);
-      const needsRead = isAcknowledgment(raw) && !(isRecord(raw) && "tt" in raw);
-      return parseSchedule(needsRead ? await this.#post({ cmd: 2 }, signal) : raw);
+      return parseSchedule(needsReadAfterWrite(raw, "tt") ? await this.#post({ cmd: 2 }, signal) : raw);
     });
   }
 

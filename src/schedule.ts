@@ -47,24 +47,27 @@ export function parseSchedule(raw: unknown): Schedule {
 export function encodeScheduleDay(
   day: Weekday,
   periods: readonly SchedulePeriod[],
-): Record<string, [number, number][]> {
+): { tt: Record<string, [number, number][]>; expected: SchedulePeriod[] } {
   const index = weekdays.indexOf(day);
   if (index === -1) throw new TypeError("Use a weekday name in lowercase letters for day.");
   if (!Array.isArray(periods) || periods.length === 0) {
     throw new RangeError("Supply one or more periods for the day.");
   }
   const wire: [number, number][] = [];
+  const expected: SchedulePeriod[] = [];
   for (const period of periods) {
-    if (!isRecord(period) || !isMinuteOfDay(period.minuteOfDay)) {
+    const minuteOfDay = isRecord(period) ? period.minuteOfDay : undefined;
+    if (!isMinuteOfDay(minuteOfDay)) {
       throw new RangeError("Set minuteOfDay to an integer from 0 to 1439.");
     }
     const celsius = period.temperatureCelsius;
     if (typeof celsius !== "number" || !Number.isSafeInteger(celsius * 10) || (celsius * 10) / 10 !== celsius) {
       throw new RangeError("Set temperatureCelsius in units of 0.1 °C. Ten times the value must be a safe integer.");
     }
-    wire.push([period.minuteOfDay, celsius * 10]);
+    wire.push([minuteOfDay, celsius * 10]);
+    expected.push({ minuteOfDay, temperatureCelsius: celsius });
   }
-  return { [index]: wire };
+  return { tt: { [index]: wire }, expected };
 }
 
 /** Compare the schedule periods with the limits for the active control type. */
@@ -79,8 +82,8 @@ export function validateScheduleLimits(periods: readonly SchedulePeriod[], setti
     lower = settings.lowerFloorLimitCelsius;
     upper = settings.upperFloorLimitCelsius;
   } else if (settings.controlType === "air") {
-    lower = settings.lowerAirLimitCelsius;
-    upper = settings.upperAirLimitCelsius;
+    lower = settings.lowerAirLimitCelsius ?? 5;
+    upper = settings.upperAirLimitCelsius ?? 35;
   }
   for (const { temperatureCelsius } of periods) {
     if (lower !== undefined && temperatureCelsius < lower) {

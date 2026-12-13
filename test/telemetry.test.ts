@@ -96,6 +96,8 @@ describe("TerneoClient.getTelemetry", () => {
     ["a missing serial number", '{"t.1":"10"}'],
     ["a numeric serial number", '{"sn":123}'],
     ["a serial number that contains only spaces", '{"sn":" "}'],
+    ["a response with only a serial number", '{"sn":"test"}'],
+    ["an acknowledgment without telemetry", '{"sn":"test","success":"ok"}'],
     ["an incorrect temperature value", '{"sn":"1","t.1":"1.5"}'],
     ["a parameter response to command 4", '{"sn":"test","par":[[23,2,"1"]]}'],
     ["a schedule response to command 4", '{"sn":"test","tt":{"0":[[0,200]],"1":[[0,200]],"2":[[0,200]],"3":[[0,200]],"4":[[0,200]],"5":[[0,200]],"6":[[0,200]]}}'],

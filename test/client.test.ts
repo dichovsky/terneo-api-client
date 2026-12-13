@@ -140,6 +140,14 @@ describe("Parameter changes", () => {
     expect(device.commands).toEqual([parameterWrite, { cmd: 1 }]);
   });
 
+  it("The client uses the returned settings when the response also contains a success field.", async () => {
+    const reply = { ...parameterState, success: true };
+    const device = await thermostat(reply);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
+    expect((await client.setParameters(changes)).raw).toEqual(reply);
+    expect(device.commands).toEqual([parameterWrite]);
+  });
+
   it("A different value after a change causes an error. The client sends only one change.", async () => {
     const device = await thermostat({ success: 1 }, { sn, par: [[5, 1, "20"], [125, 7, "0"]] });
     const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
@@ -256,7 +264,15 @@ describe("Schedule changes", () => {
     expect(device.commands).toEqual([{ cmd: 1 }, scheduleWrite]);
   });
 
-  it.each([scheduleWrite, { success: 1 }, undefined])("After a single day, an acknowledgment, or an empty response, the client reads the weekly schedule.", async ack => {
+  it("The client uses the returned week when the response also contains a success field.", async () => {
+    const reply = { ...week, success: true };
+    const device = await thermostat(parameterState, reply);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
+    expect((await client.setScheduleDay("wednesday", periods)).raw).toEqual(reply);
+    expect(device.commands).toEqual([{ cmd: 1 }, scheduleWrite]);
+  });
+
+  it.each([scheduleWrite, { ...scheduleWrite, success: true }, { success: 1 }, undefined])("After a single day, an acknowledgment, or an empty response, the client reads the weekly schedule.", async ack => {
     const device = await thermostat(parameterState, ack, week);
     const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
     expect((await client.setScheduleDay("wednesday", periods)).raw).toEqual(week);
