@@ -4,6 +4,7 @@ import { encodeParameters, parseParameters, type ParameterChanges, type Paramete
 import { isAcknowledgment, isRecord, parseTime, type JsonObject, type DeviceTime } from "./protocol.js";
 import { encodeScheduleDay, parseSchedule, validateScheduleLimits, type Schedule, type SchedulePeriod, type Weekday } from "./schedule.js";
 import { parseTelemetry, type Telemetry } from "./telemetry.js";
+import { deviceDispatcher } from "./transport.js";
 
 export interface TerneoClientOptions {
   /** The HTTP or HTTPS origin of the device. For example, `http://192.168.1.10`. */
@@ -102,11 +103,19 @@ export class TerneoClient {
   }
 
   async resetParameters(options: RequestOptions = {}): Promise<Parameters> {
-    return this.#mutate(options, async (sn, signal) => parseParameters(await this.#write(sn, { cmd: 5 }, signal)));
+    return this.#mutate(options, async (sn, signal) => {
+      const raw = await this.#write(sn, { cmd: 5 }, signal);
+      const needsRead = isAcknowledgment(raw) && !(isRecord(raw) && "par" in raw);
+      return parseParameters(needsRead ? await this.#post({ cmd: 1 }, signal) : raw);
+    });
   }
 
   async resetSchedule(options: RequestOptions = {}): Promise<Schedule> {
-    return this.#mutate(options, async (sn, signal) => parseSchedule(await this.#write(sn, { cmd: 6 }, signal)));
+    return this.#mutate(options, async (sn, signal) => {
+      const raw = await this.#write(sn, { cmd: 6 }, signal);
+      const needsRead = isAcknowledgment(raw) && !(isRecord(raw) && "tt" in raw);
+      return parseSchedule(needsRead ? await this.#post({ cmd: 2 }, signal) : raw);
+    });
   }
 
   #signal({ signal }: RequestOptions): AbortSignal {
@@ -146,10 +155,14 @@ export class TerneoClient {
   }
 
   async #post(body: JsonObject, signal: AbortSignal): Promise<unknown> {
+    const bytes = Buffer.from(JSON.stringify(body));
     const response = await fetch(this.#endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body),
+      // A stream prevents fetch from sending the write again after HTTP status 421.
+      body: ReadableStream.from([bytes]),
+      duplex: "half",
+      dispatcher: deviceDispatcher(this.#endpoint, bytes.byteLength),
       redirect: "manual",
       signal,
     });
@@ -158,7 +171,10 @@ export class TerneoClient {
       throw new TerneoHttpError(response.status);
     }
     const content = await response.text();
-    if (!content.trim()) return undefined;
+    if (!content.trim()) {
+      if ("sn" in body) return undefined;
+      throw new TerneoProtocolError(`The device sent an empty response to read command ${body.cmd}.`);
+    }
 
     let data: unknown;
     try {

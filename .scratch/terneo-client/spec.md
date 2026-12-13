@@ -50,16 +50,43 @@ Each result must be higher than 98%. If one result is 98.00% or less, the check 
 
 ## Verification record
 
-On Node.js 26.15.0, all 156 tests passed. V8 measured 100% coverage for statements (288/288), branches (254/254), functions (56/56), and lines (250/250). In a copy of the project, an untested source file caused a coverage error.
+### Crew tasks
 
-The Husky pre-commit hook completed the lint check, the TypeScript check, the tests, and the build. A new project imported the ES module from the package archive. The TypeScript compiler accepted the package declarations.
+Claude managed the three tasks. The table gives the Crew IDs and links to the results.
 
-Parameters 28 and 109 are read-only settings. The client rejects changes to these settings. [Parameter 28](https://github.com/my-terneo/terneo-api/issues/2) · [Parameter reference](https://terneo-api.readthedocs.io/parameters.html)
+| Crew task ID | Scope | Worker | Reviewer | Evidence |
+| --- | --- | --- | --- | --- |
+| `76db5c38-ba53-4674-a491-79dea3196d6c` | Protocol comparison for eight operations, reset responses, and telemetry | Codex | agy | [Protocol comparison](issues/05-protocol-parity.md) |
+| `e083979f-e35c-4a57-9f5d-1f4ca4df4502` | Empty responses, HTTP header correction, and one write per operation | Codex | agy | [Transport and device tests](issues/06-empty-response.md) |
+| `1a9674ae-c861-4947-a572-1dc349934f4b` | Package installation, coverage checks, and the direct device test | Codex | agy | [Package checks](#package-checks) · [Physical tests](#physical-tests) |
 
-The tests use published examples and local HTTP responses. The Terneo reference gives a parameter response for firmware 2.5. [Parameter response](https://terneo-api.readthedocs.io/parameters.html) · [Authentication tests](issues/04-authentication.md)
+### Package checks
 
-The four read methods passed on one RZX and one SX thermostat. The serial numbers agreed with the device records. Both devices sent parameter 31 as a signed byte. The client also accepts the unsigned byte in the protocol specification. Tests cover both types. [Parameter reference](https://terneo-api.readthedocs.io/parameters.html)
+On December 14, 2026, `npm run check` passed on Node.js 26.15.0. The command completed lint, TypeScript, all 198 tests, and the build. [Package scripts](../../package.json)
 
-The test used the client with a local HTTP relay. The relay used the system `curl` command for the connection to the device. A direct connection from Node.js on the test Mac gave `EHOSTUNREACH`. Both devices reported an active LAN lock.
+The second column gives coverage in the release. The third column gives coverage in a temporary copy with one additional source file. The tests did not import that file. [Coverage configuration](../../vitest.config.ts)
 
-The client used the key for the RZX thermostat in a signed write. It sent the current value for the display brightness. The write completed without an error. A new parameter request gave the same value. [Authentication test](issues/04-authentication.md#physical-test)
+| Measure | Release | Copy with an untested file |
+| --- | ---: | ---: |
+| Statements | 100% (335/335) | 95.44% (335/351) |
+| Branches | 100% (279/279) | 89.71% (279/311) |
+| Functions | 100% (67/67) | 80.72% (67/83) |
+| Lines | 100% (297/297) | 94.88% (297/313) |
+
+All 198 tests also passed in the copy. Its coverage check included the 16 untested functions and gave exit code 1. All four totals were below 98.01%. [Coverage configuration](../../vitest.config.ts)
+
+The `npm pack` command wrote the archive outside the repository. It contained nine JavaScript files, nine TypeScript declarations, `package.json`, `README.md`, `LICENSE`, and `.husky/install.mjs`. The archive inspection found only those 22 files. [Package file list](../../package.json)
+
+In a new project, npm 12.2.3 installed the archive offline with scripts enabled. The project gave script permission to that archive. The installed package completed its `prepare` script. The installation contained zero runtime dependencies of the client. [Package configuration](../../package.json) · [Prepare script](../../.husky/install.mjs)
+
+Node.js imported the installed ES module and constructed a `TerneoClient`. The project ran TypeScript 7.0.2 in strict mode on a consumer example. The compiler accepted all eight methods, nine exported types, and three error classes. [Public API](../../src/index.ts)
+
+Both reset methods passed the local tests with and without a key. Each reset sent one write. An acknowledgment or an empty body caused one read. A full response or a lock response ended the operation. [Reset tests](issues/05-protocol-parity.md#reset-tests)
+
+### Physical tests
+
+On December 14, 2026, the project ran the built package in Ghostty with LAN access on Node.js 26.15.0. Before the correction, each of the four reads gave a `TerneoProtocolError`. After the correction, the client read telemetry, parameters, the weekly schedule, and device time directly from the same thermostat. Each result included a serial number and raw data. The project sent only reads during this test. [Direct device test](issues/06-empty-response.md#direct-test-of-the-built-package)
+
+In the later control, default fetch gave HTTP status 200 with zero bytes. Node.js HTTP with `Content-Length` received 345 bytes of valid telemetry. The earlier measurement received 344 bytes. The project also reported successful loopback checks on Node.js 26.13.0, 26.13.1, 26.14.0, and 26.15.0. [Measurements](issues/06-empty-response.md)
+
+An earlier test recorded on December 13, 2026, used a signed write on an RZX thermostat with an active LAN lock. A separate read gave the same display brightness. [Earlier authentication test](issues/04-authentication.md#physical-test)

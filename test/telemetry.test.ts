@@ -80,6 +80,16 @@ describe("TerneoClient.getTelemetry", () => {
   });
 
   it.each([
+    [{ "t.0": "480", "t.2": "432", "m.0": "1", "f.0": "0" }, { internalTemperatureCelsius: 30, airTemperatureCelsius: 27, controlType: "air", loadOn: false }],
+    [{ "te.4": "418", "par.28": "16" }, {}],
+    [{ "x.99": "42" }, {}],
+  ])("The client reads a telemetry response with a time field in example %#.", async (groups, readings) => {
+    const wire = { sn: "test", time: "1234", ...groups };
+    const baseUrl = await device((_request, response) => response.end(JSON.stringify(wire)));
+    expect(await new TerneoClient({ baseUrl }).getTelemetry()).toEqual({ serialNumber: "test", ...readings, raw: wire });
+  });
+
+  it.each([
     ["data with incorrect JSON syntax", "<html>"],
     ["a null response", "null"],
     ["an array", "[]"],
@@ -87,6 +97,9 @@ describe("TerneoClient.getTelemetry", () => {
     ["a numeric serial number", '{"sn":123}'],
     ["a serial number that contains only spaces", '{"sn":" "}'],
     ["an incorrect temperature value", '{"sn":"1","t.1":"1.5"}'],
+    ["a parameter response to command 4", '{"sn":"test","par":[[23,2,"1"]]}'],
+    ["a schedule response to command 4", '{"sn":"test","tt":{"0":[[0,200]],"1":[[0,200]],"2":[[0,200]],"3":[[0,200]],"4":[[0,200]],"5":[[0,200]],"6":[[0,200]]}}'],
+    ["a clock response to command 4", '{"sn":"test","time":"1234"}'],
   ])("The client gives a protocol error for %s.", async (_name, body) => {
     const baseUrl = await device((_request, response) => response.end(body));
     await expect(new TerneoClient({ baseUrl }).getTelemetry()).rejects.toBeInstanceOf(TerneoProtocolError);
@@ -155,5 +168,10 @@ describe("Telemetry fields", () => {
   it("The raw response includes unknown codes, reserved fields, and other sensor values.", () => {
     const wire = { sn: "1", "m.0": "9", "m.1": "1", "m.4": "X", "f.0": "2", "f.15": "reserved", "te.4": "418", "par.28": "16" };
     expect(parseTelemetry(wire)).toStrictEqual({ serialNumber: "1", raw: wire });
+  });
+
+  it("The client keeps telemetry from an unknown group when the response has no known sensor.", () => {
+    const wire = { sn: "test", "x.99": "42" };
+    expect(parseTelemetry(wire)).toStrictEqual({ serialNumber: "test", raw: wire });
   });
 });

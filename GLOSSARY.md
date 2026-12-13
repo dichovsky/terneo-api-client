@@ -23,3 +23,13 @@
 **LAN lock.** A device setting that makes authentication necessary for a write through the LAN. When the LAN lock and the cloud lock are on together, only the device buttons can change the settings.
 
 **TOTP (time-based one-time password).** A token that the client calculates from a secret key and a time counter. The device uses the token for authentication.
+
+**Dispatcher.** The part of Node.js fetch that sends an HTTP request and gives fetch the response.
+
+**Header.** A name and a value in an HTTP request or response. The `Content-Length` header gives the body length in bytes.
+
+**Body.** The data after the headers in an HTTP request or response.
+
+**Loopback test.** A test in which the client connects to a server at a loopback address on the same computer.
+
+**CRLF.** The carriage return and line feed bytes at the end of an HTTP/1.1 request line or header line.

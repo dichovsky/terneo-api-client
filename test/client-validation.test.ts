@@ -38,7 +38,7 @@ it("The client keeps a copy of the key bytes.", async () => {
     .mockResolvedValueOnce(Response.json({ sn: serialNumber, par: [] }));
 
   await client.resetParameters();
-  expect(fetch.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({
+  expect(await new Response(fetch.mock.calls[1]?.[1]?.body).text()).toBe(JSON.stringify({
     sn: serialNumber, time: "30", auth: "094287082", cmd: 5,
   }));
 });

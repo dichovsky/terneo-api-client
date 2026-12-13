@@ -62,6 +62,10 @@ export function parseTelemetry(raw: unknown): Telemetry {
   if (!hasSerial(raw)) {
     throw new TerneoProtocolError("The telemetry response must contain a device serial number (sn).");
   }
+  const clockResponse = Object.hasOwn(raw, "time") && !Object.keys(raw).some(key => /^[^.]+\.\d+$/.test(key));
+  if (Object.hasOwn(raw, "par") || Object.hasOwn(raw, "tt") || clockResponse) {
+    throw new TerneoProtocolError("The device sent a response for a different command to the telemetry request.");
+  }
 
   const readings: Record<string, string | number | boolean> = {};
   for (const [name, [key, decode]] of Object.entries(fields)) {

@@ -1,0 +1,3 @@
+# Crew writes local data to these directories.
+state/
+generated/

@@ -1,0 +1,12 @@
+version: 1
+name: dev
+members:
+  - id: manager
+    role: manager
+    platform: claude-code
+  - id: worker
+    role: worker
+    platform: codex-cli
+  - id: inspector
+    role: inspector
+    platform: antigravity-cli

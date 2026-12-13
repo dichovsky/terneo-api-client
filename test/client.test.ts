@@ -70,14 +70,6 @@ describe("LAN commands", () => {
     expect(device.commands).toEqual([{ cmd: 1 }, { cmd: 2 }, { cmd: 3 }]);
   });
 
-  it("Each reset command contains the serial number and gives the settings or the schedule.", async () => {
-    const device = await thermostat(parameterState, week);
-    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
-    expect((await client.resetParameters()).raw).toEqual(parameterState);
-    expect((await client.resetSchedule()).raw).toEqual(week);
-    expect(device.commands).toEqual([{ sn, cmd: 5 }, { sn, cmd: 6 }]);
-  });
-
   it("Without a serial number, the client rejects a change before it sends a request.", async () => {
     const device = await thermostat();
     const client = new TerneoClient({ baseUrl: device.baseUrl, totpKey: base32 });
@@ -99,6 +91,36 @@ describe("LAN commands", () => {
     const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: "other" });
     await expect(client.getParameters()).rejects.toBeInstanceOf(TerneoProtocolError);
     expect(device.commands).toEqual([{ cmd: 1 }]);
+  });
+});
+
+describe.each([
+  { method: "resetParameters", reset: 5, read: 1, state: parameterState },
+  { method: "resetSchedule", reset: 6, read: 2, state: week },
+] as const)("$method", ({ method, reset, read, state }) => {
+  describe.each([
+    { signing: "with a key", key: base32 },
+    { signing: "without a key", key: undefined },
+  ])("$signing", ({ key }) => {
+    it.each([
+      { name: "full data", replies: [state], reads: [] },
+      { name: "full data with a success field", replies: [{ ...state, success: "ok" }], reads: [] },
+      { name: "an acknowledgment", replies: [{ success: "ok" }, state], reads: [{ cmd: read }] },
+      { name: "an empty body", replies: [undefined, state], reads: [{ cmd: read }] },
+      { name: "a lock response", replies: [{ success: "block" }], reads: [] },
+    ])("The client sends one reset when the device gives $name.", async ({ name, replies, reads }) => {
+      vi.spyOn(Date, "now").mockReturnValue(30_000);
+      const device = await thermostat(...(key ? [clock, ...replies] : replies));
+      const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn, ...(key && { totpKey: key }) });
+
+      if (name === "a lock response") await expect(client[method]()).rejects.toBeInstanceOf(TerneoBlockedError);
+      else expect((await client[method]()).raw).toMatchObject(state);
+
+      const resetRequests = key
+        ? [{ cmd: 3 }, { sn, time: clock.time, auth: "094287082", cmd: reset }]
+        : [{ sn, cmd: reset }];
+      expect(device.commands).toEqual([...resetRequests, ...reads]);
+    });
   });
 });
 
@@ -130,13 +152,6 @@ describe("Parameter changes", () => {
     const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
     await expect(client.setParameters(changes)).rejects.toBeInstanceOf(TerneoProtocolError);
     expect(device.commands).toEqual([parameterWrite]);
-  });
-
-  it("The client gives a lock error after one reset request.", async () => {
-    const device = await thermostat({ success: "block" });
-    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
-    await expect(client.resetParameters()).rejects.toBeInstanceOf(TerneoBlockedError);
-    expect(device.commands).toEqual([{ sn, cmd: 5 }]);
   });
 
   it("If the device closes the connection, the client sends only one change.", async () => {
@@ -282,5 +297,30 @@ describe("Schedule changes", () => {
     const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
     expect((await client.setScheduleDay("wednesday", periods)).days.wednesday).toEqual(periods);
     expect(device.commands).toEqual([{ cmd: 1 }, scheduleWrite]);
+  });
+});
+
+describe.each([
+  { signing: "with a key", key: base32 },
+  { signing: "without a key", key: undefined },
+])("An empty response to a write $signing", ({ key }) => {
+  it("The client sends one parameter write and one parameter read.", async () => {
+    const device = await thermostat(...(key ? [clock] : []), undefined, parameterState);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn, ...(key && { totpKey: key }) });
+    vi.spyOn(Date, "now").mockReturnValue(30_000);
+
+    expect((await client.setParameters(changes)).raw).toEqual(parameterState);
+    const write = key ? { ...parameterWrite, time: clock.time, auth: "094287082" } : parameterWrite;
+    expect(device.commands).toEqual([...(key ? [{ cmd: 3 }] : []), write, { cmd: 1 }]);
+  });
+
+  it("The client sends one schedule write and one schedule read.", async () => {
+    const device = await thermostat(parameterState, ...(key ? [clock] : []), undefined, week);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn, ...(key && { totpKey: key }) });
+    vi.spyOn(Date, "now").mockReturnValue(30_000);
+
+    expect((await client.setScheduleDay("wednesday", periods)).raw).toEqual(week);
+    const write = key ? { ...scheduleWrite, time: clock.time, auth: "094287082" } : scheduleWrite;
+    expect(device.commands).toEqual([{ cmd: 1 }, ...(key ? [{ cmd: 3 }] : []), write, { cmd: 2 }]);
   });
 });

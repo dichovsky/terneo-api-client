@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Crew installs these skill files in each working copy.
+/.claude/skills/crew/SKILL.md
+/.agents/skills/crew/SKILL.md

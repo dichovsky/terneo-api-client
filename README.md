@@ -69,9 +69,13 @@ A schedule write changes one day. The client does a check of the minutes and the
 
 The client compares the specified values with the device response. If a write gives an empty response or a known acknowledgment, the client reads the values from the device. If the response contains only the changed day, the client reads the full week. One client completes the check before it sends the next write.
 
+After an acknowledgment or an empty body, `resetParameters()` reads the parameters once and `resetSchedule()` reads the weekly schedule once. A full response completes the reset. A lock response gives a lock error. The client sends one reset request in each case. [Reset tests](.scratch/terneo-client/issues/05-protocol-parity.md#reset-tests)
+
 The connection can close after the device receives a write. If this occurs, read the device settings before you send the write again.
 
 ## Time limit and errors
+
+For the length header, some firmware accepts only the spelling `Content-Length`. Each built-in fetch request uses a dispatcher that sends this header with the size of the JSON body in bytes. An empty response to a read gives a protocol error with the command number. [Device measurements](.scratch/terneo-client/issues/06-empty-response.md)
 
 The time limit for an operation is 5,000 milliseconds unless you set `timeoutMs`. This limit includes time in the queue, authentication, and the last read. To cancel an operation, supply an `AbortSignal` in `{ signal }` as the last argument.
 
@@ -83,11 +87,13 @@ The time limit for an operation is 5,000 milliseconds unless you set `timeoutMs`
 | `TypeError` or `RangeError` | The client received incorrect input. If the connection closes, `fetch` can also give a `TypeError`. |
 | `TimeoutError` or the abort reason from the caller | The time limit stopped the operation, or the caller canceled it. |
 
-## Authentication tests
+## Device tests
 
 The client reads the device clock before each write that uses a key. The client calculates a nine-digit token with HMAC-SHA1 and a counter that changes at 30-second intervals in Unix time. The tests use RFC test vectors and a local HTTP server. The Terneo examples do not give a key with its related test token.
 
-The client read telemetry, parameters, schedules, and device time from RZX and SX thermostats. The RZX test used a signed write for the current display brightness. The device had an active LAN lock. The write completed without an error. A second read gave the same brightness. [Authentication tests and sources](.scratch/terneo-client/issues/04-authentication.md)
+On December 14, 2026, the built package read telemetry, parameters, the weekly schedule, and device time directly from one thermostat on Node.js 26.15.0. Each read returned a serial number and raw data. This test used only reads. [Direct device test](.scratch/terneo-client/issues/06-empty-response.md#direct-test-of-the-built-package)
+
+An earlier test recorded on December 13, 2026, used a signed write on an RZX thermostat with an active LAN lock. A second read gave the same display brightness. [Earlier authentication test](.scratch/terneo-client/issues/04-authentication.md#physical-test)
 
 ## Development
 
@@ -101,3 +107,28 @@ Use `npm run test:coverage` for the coverage report. The report gives the totals
 All technical text in the repository must use ASD-STE100 Simplified Technical English, Issue 9. This includes documentation, comments, test descriptions, and error messages. [Writing standard](https://www.asd-ste100.org/about_STE.html) · [Glossary](GLOSSARY.md)
 
 The plan and decision records give the requirements for the client. [Implementation plan](.scratch/terneo-client/spec.md) · [Wayfinder map](.scratch/terneo-client/map.md)
+
+### Use Crew for development
+
+Install Crew with Node.js 26. Open a terminal in the repository and run these commands.
+
+```sh
+npm install --global @dichovsky/crew@0.1.1
+crew init
+crew setup claude-code --project
+crew setup codex-cli --project
+crew setup antigravity-cli --project
+crew doctor
+```
+
+Open one terminal in the repository for each role. Start the application and enter the command in the last column. [Team configuration](.crew/teams/dev.yaml) · [Crew instructions](https://github.com/dichovsky/crew)
+
+| Role | Application | Command in the application |
+| --- | --- | --- |
+| Manager | `claude` | `/crew manager manager` |
+| Worker | `codex` | `$crew worker worker` |
+| Inspector | `agy` | `/crew inspector inspector` |
+
+Run `crew agents` in a shell to check that all three agents joined. Give the development task to the manager in Claude. The manager assigns the task to the worker and selects the inspector for review.
+
+For this team, check for messages with `crew pending`. When a message is ready, ask the agent in that terminal to run `crew receive <id>`. Use the ID from `crew agents`. Each agent can leave the team with `crew leave <id>` before you close its terminal.
