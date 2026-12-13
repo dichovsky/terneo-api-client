@@ -85,7 +85,9 @@ The time limit for an operation is 5,000 milliseconds unless you set `timeoutMs`
 
 ## Authentication tests
 
-The client reads the device clock before each write that uses a key. The client calculates a nine-digit token with HMAC-SHA1 and a counter that changes at 30-second intervals in Unix time. The tests use RFC test vectors and a local HTTP server. The Terneo examples do not give a key with its related test token. The client read telemetry, parameters, schedules, and device time from RZX and SX thermostats. The signed write still needs a test on a physical thermostat. [Authentication tests and sources](.scratch/terneo-client/issues/04-authentication.md)
+The client reads the device clock before each write that uses a key. The client calculates a nine-digit token with HMAC-SHA1 and a counter that changes at 30-second intervals in Unix time. The tests use RFC test vectors and a local HTTP server. The Terneo examples do not give a key with its related test token.
+
+The client read telemetry, parameters, schedules, and device time from RZX and SX thermostats. The RZX test used a signed write for the current display brightness. The device had an active LAN lock. The write completed without an error. A second read gave the same brightness. [Authentication tests and sources](.scratch/terneo-client/issues/04-authentication.md)
 
 ## Development
 

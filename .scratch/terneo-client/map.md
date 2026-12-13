@@ -17,9 +17,9 @@ Wayfinder keeps the decision records as Markdown files in this repository. The u
 - The release includes the eight LAN operations and the quality requirements. [Delivery scope](issues/03-delivery.md)
 - A write with authentication has a device time field and a token field. [Authentication](issues/04-authentication.md)
 
-## Not yet specified
+## Physical tests
 
-Results for authenticated writes on physical devices. The four read methods passed on RZX and SX devices. [Test results](spec.md#verification-record)
+The four read methods passed on RZX and SX devices. A signed write and a subsequent read passed on the RZX device. [Test results](spec.md#verification-record)
 
 ## Out of scope
 

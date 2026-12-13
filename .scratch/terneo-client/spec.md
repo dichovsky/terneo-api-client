@@ -56,8 +56,10 @@ The Husky pre-commit hook completed the lint check, the TypeScript check, the te
 
 Parameters 28 and 109 are read-only settings. The client rejects changes to these settings. [Parameter 28](https://github.com/my-terneo/terneo-api/issues/2) · [Parameter reference](https://terneo-api.readthedocs.io/parameters.html)
 
-The tests use published examples and local HTTP responses. The Terneo reference gives a parameter response for firmware 2.5. A test with a physical thermostat is necessary for a check of authentication with its firmware version. [Parameter response](https://terneo-api.readthedocs.io/parameters.html) · [Authentication tests](issues/04-authentication.md)
+The tests use published examples and local HTTP responses. The Terneo reference gives a parameter response for firmware 2.5. [Parameter response](https://terneo-api.readthedocs.io/parameters.html) · [Authentication tests](issues/04-authentication.md)
 
 The four read methods passed on one RZX and one SX thermostat. The serial numbers agreed with the device records. Both devices sent parameter 31 as a signed byte. The client also accepts the unsigned byte in the protocol specification. Tests cover both types. [Parameter reference](https://terneo-api.readthedocs.io/parameters.html)
 
-The test used the client with a local HTTP relay. The relay used the system `curl` command for the connection to the device. A direct connection from Node.js on the test Mac gave `EHOSTUNREACH`. Both devices reported an active LAN lock. The physical test of a signed write needs a key for the device.
+The test used the client with a local HTTP relay. The relay used the system `curl` command for the connection to the device. A direct connection from Node.js on the test Mac gave `EHOSTUNREACH`. Both devices reported an active LAN lock.
+
+The client used the key for the RZX thermostat in a signed write. It sent the current value for the display brightness. The write completed without an error. A new parameter request gave the same value. [Authentication test](issues/04-authentication.md#physical-test)
