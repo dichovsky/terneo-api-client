@@ -20,12 +20,26 @@ function isMinuteOfDay(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 1440;
 }
 
+function isWirePeriod(pair: unknown): pair is [number, number] {
+  return Array.isArray(pair) && pair.length === 2 && isMinuteOfDay(pair[0]) && Number.isSafeInteger(pair[1]);
+}
+
+export function hasSingleScheduleDay(raw: unknown, requestedDay?: Weekday): boolean {
+  if (!isRecord(raw) || !isRecord(raw.tt)) return false;
+  const tt = raw.tt;
+  const days = weekdays.filter((_, index) => Object.hasOwn(tt, index));
+  const [day] = days;
+  if (day === undefined || days.length !== 1 || (requestedDay !== undefined && day !== requestedDay)) return false;
+  const periods = tt[weekdays.indexOf(day)];
+  return Array.isArray(periods) && periods.length > 0 && periods.every(isWirePeriod);
+}
+
 function parseDay(periods: unknown, day: Weekday): SchedulePeriod[] {
   if (!Array.isArray(periods) || periods.length === 0) {
     throw new TerneoProtocolError(`The schedule must contain one or more periods for ${day}.`);
   }
   return periods.map((pair: unknown) => {
-    if (!Array.isArray(pair) || pair.length !== 2 || !isMinuteOfDay(pair[0]) || !Number.isSafeInteger(pair[1])) {
+    if (!isWirePeriod(pair)) {
       throw new TerneoProtocolError(`The schedule contains an incorrect period for ${day}.`);
     }
     return { minuteOfDay: pair[0], temperatureCelsius: pair[1] / 10 };

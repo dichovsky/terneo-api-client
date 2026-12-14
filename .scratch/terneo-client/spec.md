@@ -52,28 +52,29 @@ Each result must be higher than 98%. If one result is 98.00% or less, the check 
 
 ### Crew tasks
 
-Claude managed the three tasks. The table gives the Crew IDs and links to the results.
+Claude managed the first three tasks. Codex managed the one-day schedule response task. The table gives the Crew IDs and links to the results.
 
 | Crew task ID | Scope | Worker | Reviewer | Evidence |
 | --- | --- | --- | --- | --- |
 | `76db5c38-ba53-4674-a491-79dea3196d6c` | Protocol comparison for eight operations, reset responses, and telemetry | Codex | agy | [Protocol comparison](issues/05-protocol-parity.md) |
 | `e083979f-e35c-4a57-9f5d-1f4ca4df4502` | Empty responses, HTTP header correction, and one write per operation | Codex | agy | [Transport and device tests](issues/06-empty-response.md) |
 | `1a9674ae-c861-4947-a572-1dc349934f4b` | Package installation, coverage checks, and the direct device test | Codex | agy | [Package checks](#package-checks) · [Physical tests](#physical-tests) |
+| `4190d434-cb5e-47be-9f30-8258909fb73c` | Verification after a one-day schedule response | Codex | agy | [One-day responses](issues/05-protocol-parity.md#one-day-schedule-responses) |
 
 ### Package checks
 
-On December 14, 2026, `npm run check` passed on Node.js 26.15.0. The command completed lint, TypeScript, all 212 tests, and the build. [Package scripts](../../package.json)
+On December 14, 2026, `npm run check` passed on Node.js 26.15.0. The command completed lint, TypeScript, all 234 tests, and the build. [Package scripts](../../package.json)
 
 The second column gives coverage in the release. The third column gives coverage in a temporary copy with one additional source file. The tests did not import that file. [Coverage configuration](../../vitest.config.ts)
 
 | Measure | Release | Copy with an untested file |
 | --- | ---: | ---: |
-| Statements | 100% (337/337) | 95.46% (337/353) |
-| Branches | 100% (281/281) | 89.77% (281/313) |
-| Functions | 100% (68/68) | 80.95% (68/84) |
-| Lines | 100% (301/301) | 94.95% (301/317) |
+| Statements | 100% (344/344) | 95.55% (344/360) |
+| Branches | 100% (284/284) | 89.87% (284/316) |
+| Functions | 100% (71/71) | 81.6% (71/87) |
+| Lines | 100% (306/306) | 95.03% (306/322) |
 
-All 212 tests also passed in the copy. Its coverage check included the 16 untested functions and gave exit code 1. All four totals were below 98.01%. [Coverage configuration](../../vitest.config.ts)
+All 234 tests also passed in the copy. Its coverage check included the 16 untested functions and gave exit code 1. All four totals were below 98.01%. [Coverage configuration](../../vitest.config.ts)
 
 The `npm pack` command wrote the archive outside the repository. It contained nine JavaScript files, nine TypeScript declarations, `package.json`, `README.md`, `LICENSE`, and `.husky/install.mjs`. The archive inspection found only those 22 files. [Package file list](../../package.json)
 

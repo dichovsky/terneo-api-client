@@ -37,3 +37,9 @@ On December 14, 2026, the project used command 4 to read telemetry from a physic
 Eight local HTTP tests showed the two reset gaps. Before the correction, an acknowledgment or an empty body caused a protocol error with or without a key. These reset responses on physical devices are **not confirmed**. The official examples show full data or a lock response. [Commands](https://terneo-api.readthedocs.io/commands.html)
 
 The tests now count each request. When the device sends full data, the client uses that data, including data with a success field. A lock gives a lock error. Before a signed reset, the client reads the device time. In each test, the client sends one reset. [Client tests](../../../test/client.test.ts)
+
+## One-day schedule responses
+
+A local HTTP server sent a schedule response with one weekday and an extra field. After a write for that weekday, the client read the full week once. It compared the periods for that day with the requested periods.
+
+After a reset, the client also read the full week when the server returned one weekday. A one-day response can contain only `tt`. The client checks the serial number in the full week. In each test, the server received one write. The Terneo examples for a schedule reset show a full week or a lock response. [Commands](https://terneo-api.readthedocs.io/commands.html) · [Client tests](../../../test/client.test.ts)

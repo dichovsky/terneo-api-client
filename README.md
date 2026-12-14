@@ -69,7 +69,7 @@ A schedule write changes one day. The client does a check of the minutes and the
 
 The client compares the specified values with the device response. If a write returns the settings or the full week, the client uses those values. If the response is empty or contains only an acknowledgment, the client reads the values from the device. If the response contains only the changed day, the client reads the full week. One client completes the check before it sends the next write.
 
-After an acknowledgment or an empty body, `resetParameters()` reads the parameters once and `resetSchedule()` reads the weekly schedule once. A full response completes the reset. A lock response gives a lock error. The client sends one reset request in each case. [Reset tests](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/issues/05-protocol-parity.md#reset-tests)
+After an acknowledgment or an empty body, `resetParameters()` reads the parameters once and `resetSchedule()` reads the weekly schedule once. If a schedule reset returns one day, the client reads the full week once. A full response completes the reset. A lock response gives a lock error. The client sends one reset request in each case. [Reset tests](https://github.com/dichovsky/terneo-api-client/blob/main/.scratch/terneo-client/issues/05-protocol-parity.md#reset-tests)
 
 The connection can close after the device receives a write. If this occurs, read the device settings before you send the write again.
 

@@ -279,6 +279,72 @@ describe("Schedule changes", () => {
     expect(device.commands).toEqual([{ cmd: 1 }, scheduleWrite, { cmd: 2 }]);
   });
 
+  it("The client reads the week after a response with the specified day and an unknown field in tt.", async () => {
+    const reply = { sn, tt: { ...scheduleWrite.tt, firmwareExtension: true } };
+    const device = await thermostat(parameterState, reply, week);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
+    const state = await client.setScheduleDay("wednesday", periods);
+    expect(state.days.wednesday).toEqual(periods);
+    expect(state.raw).toEqual(week);
+    expect(device.commands).toEqual([{ cmd: 1 }, scheduleWrite, { cmd: 2 }]);
+  });
+
+  it("The client reads the week when a reset response contains one day.", async () => {
+    const device = await thermostat({ sn, tt: { "6": [[60, 200]] } }, week);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
+    const state = await client.resetSchedule();
+    expect(state.days.sunday).toEqual(periods);
+    expect(state.raw).toEqual(week);
+    expect(device.commands).toEqual([{ sn, cmd: 6 }, { cmd: 2 }]);
+  });
+
+  it("The client stops if the read after a reset also gives one day.", async () => {
+    const device = await thermostat(scheduleWrite, scheduleWrite);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
+    await expect(client.resetSchedule()).rejects.toBeInstanceOf(TerneoProtocolError);
+    expect(device.commands).toEqual([{ sn, cmd: 6 }, { cmd: 2 }]);
+  });
+
+  it("The client rejects a write response with a different day.", async () => {
+    const device = await thermostat(parameterState, { sn, success: true, tt: { "0": [[480, 182]] } }, week);
+    const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });
+    await expect(client.setScheduleDay("wednesday", periods)).rejects.toBeInstanceOf(TerneoProtocolError);
+    expect(device.commands).toEqual([{ cmd: 1 }, scheduleWrite]);
+  });
+
+  describe.each(["setScheduleDay", "resetSchedule"] as const)("%s", method => {
+    const setter = method === "setScheduleDay";
+    const initialReplies = setter ? [parameterState] : [];
+    const writeRequests = setter ? [{ cmd: 1 }, scheduleWrite] : [{ sn, cmd: 6 }];
+    const change = (client: TerneoClient) => setter ? client.setScheduleDay("wednesday", periods) : client.resetSchedule();
+
+    it.each([
+      { name: "a matching serial number", readback: week, accepted: true },
+      { name: "no serial number", readback: { tt: week.tt }, accepted: false },
+      { name: "a different serial number", readback: { ...week, sn: "other" }, accepted: false },
+    ])("After a day without a serial number, the client checks the week with $name in the response.", async ({ readback, accepted }) => {
+      const device = await thermostat(...initialReplies, { tt: scheduleWrite.tt }, readback);
+      const result = change(new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn }));
+      if (accepted) expect((await result).raw).toEqual(week);
+      else await expect(result).rejects.toBeInstanceOf(TerneoProtocolError);
+      expect(device.commands).toEqual([...writeRequests, { cmd: 2 }]);
+    });
+
+    it.each([
+      ["no weekday key", { sn, tt: { "02": [[480, 182]] } }],
+      ["an incorrect day format", { sn, tt: { "2": false } }],
+      ["an empty day", { sn, tt: { "2": [] } }],
+      ["an incorrect period", { sn, tt: { "2": [[480, 182], [1440, 190]] } }],
+      ["a different serial number", { sn: "other", tt: scheduleWrite.tt }],
+      ["two days", { sn, tt: { ...scheduleWrite.tt, "6": [[600, 190]] } }],
+    ])("The client rejects a schedule response with %s before it reads the week.", async (_name, reply) => {
+      const device = await thermostat(...initialReplies, reply, week);
+      const result = change(new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn }));
+      await expect(result).rejects.toBeInstanceOf(TerneoProtocolError);
+      expect(device.commands).toEqual(writeRequests);
+    });
+  });
+
   it("If the device gives different periods, the client rejects the result after one change.", async () => {
     const device = await thermostat(parameterState, scheduleWrite, { sn, tt: { ...week.tt, 2: [[481, 182]] } });
     const client = new TerneoClient({ baseUrl: device.baseUrl, serialNumber: sn });

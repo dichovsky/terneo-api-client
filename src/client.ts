@@ -2,7 +2,7 @@ import { signWrite } from "./auth.js";
 import { TerneoBlockedError, TerneoHttpError, TerneoProtocolError } from "./errors.js";
 import { encodeParameters, parseParameters, type ParameterChanges, type Parameters } from "./parameters.js";
 import { isAcknowledgment, isRecord, parseTime, type JsonObject, type DeviceTime } from "./protocol.js";
-import { encodeScheduleDay, parseSchedule, validateScheduleLimits, type Schedule, type SchedulePeriod, type Weekday } from "./schedule.js";
+import { encodeScheduleDay, hasSingleScheduleDay, parseSchedule, validateScheduleLimits, type Schedule, type SchedulePeriod, type Weekday } from "./schedule.js";
 import { parseTelemetry, type Telemetry } from "./telemetry.js";
 import { deviceDispatcher } from "./transport.js";
 
@@ -23,13 +23,6 @@ export interface RequestOptions {
 
 function needsReadAfterWrite(raw: unknown, field: "par" | "tt"): boolean {
   return isAcknowledgment(raw) && !(isRecord(raw) && Object.hasOwn(raw, field));
-}
-
-function isDayEcho(raw: unknown, requested: Record<string, unknown>): boolean {
-  if (!isRecord(raw) || !isRecord(raw.tt)) return false;
-  const days = Object.keys(raw.tt);
-  const day = days[0];
-  return days.length === 1 && day !== undefined && Object.hasOwn(requested, day) && Array.isArray(raw.tt[day]);
 }
 
 export class TerneoClient {
@@ -93,8 +86,7 @@ export class TerneoClient {
       const parameters = parseParameters(await this.#post({ cmd: 1 }, signal));
       validateScheduleLimits(expected, parameters);
       const raw = await this.#write(sn, { tt }, signal);
-      const needsWeek = needsReadAfterWrite(raw, "tt") || isDayEcho(raw, tt);
-      const state = parseSchedule(needsWeek ? await this.#post({ cmd: 2 }, signal) : raw);
+      const state = await this.#scheduleAfterWrite(raw, signal, day);
       const actual = state.days[day];
       const matches = actual.length === expected.length && actual.every((period, i) => {
         const other = expected[i];
@@ -115,8 +107,13 @@ export class TerneoClient {
   async resetSchedule(options: RequestOptions = {}): Promise<Schedule> {
     return this.#mutate(options, async (sn, signal) => {
       const raw = await this.#write(sn, { cmd: 6 }, signal);
-      return parseSchedule(needsReadAfterWrite(raw, "tt") ? await this.#post({ cmd: 2 }, signal) : raw);
+      return this.#scheduleAfterWrite(raw, signal);
     });
+  }
+
+  async #scheduleAfterWrite(raw: unknown, signal: AbortSignal, requestedDay?: Weekday): Promise<Schedule> {
+    const needsWeek = needsReadAfterWrite(raw, "tt") || hasSingleScheduleDay(raw, requestedDay);
+    return parseSchedule(needsWeek ? await this.#post({ cmd: 2 }, signal) : raw);
   }
 
   #signal({ signal }: RequestOptions): AbortSignal {
