@@ -100,7 +100,7 @@ An earlier test recorded on December 13, 2026, used a signed write on an RZX the
 1. Install the development dependencies with `npm ci`.
 2. Use `npm run check` to do all package checks.
 
-The package checks include oxlint, TypeScript, Vitest with coverage, and the package build. The Husky pre-commit hook does the same checks. Use `npm run test:watch` to start Vitest in watch mode.
+The package checks include oxlint, TypeScript, Vitest with coverage, and the package build. The Husky pre-commit hook does the same checks. GitHub Actions does them for each pull request and for each push to `main`. Use `npm run test:watch` to start Vitest in watch mode.
 
 Use `npm run test:coverage` for the coverage report. The report gives the totals for statements, branches, functions, and lines in the client source files. Each total must be more than 98%.
 
