@@ -18,6 +18,7 @@ Wayfinder keeps the decision records as Markdown files in this repository. The u
 - A write with authentication has a device time field and a token field. [Authentication](issues/04-authentication.md)
 - Both reset methods read the device state after an acknowledgment or an empty body. [Protocol comparison](issues/05-protocol-parity.md)
 - The client sends the header name `Content-Length` with the length of the JSON body in bytes. [Device measurements](issues/06-empty-response.md)
+- The `discoverDevices()` function receives broadcast packets and sends no data. [Device discovery](issues/07-device-discovery.md)
 
 ## Physical tests
 
@@ -27,4 +28,4 @@ An earlier record from December 13, 2026, gives the result of a signed brightnes
 
 ## Out of scope
 
-Cloud account access, device discovery through UDP, MQTT, and public package distribution.
+Cloud account access, MQTT, and public package distribution.

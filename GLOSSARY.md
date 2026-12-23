@@ -2,6 +2,10 @@
 
 **LAN (local area network).** The network that connects the client to the Terneo device.
 
+**Broadcast packet.** A UDP message that a device sends to all computers on its network segment.
+
+**Discovery.** An operation that receives broadcast packets to find the devices on the LAN.
+
 **Origin.** The protocol, host, and optional port in a device address. For example, `http://192.168.1.42` is an origin.
 
 **Telemetry.** The values that show the current temperatures, operating modes, and status of the device.

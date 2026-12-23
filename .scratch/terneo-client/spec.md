@@ -38,6 +38,8 @@ Each result must be higher than 98%. If one result is 98.00% or less, the check 
 | `resetParameters()` | `sn`, optional signature, `cmd: 5` | Get the parameter values after the reset. |
 | `resetSchedule()` | `sn`, optional signature, `cmd: 6` | Get the weekly schedule after the reset. |
 
+The `discoverDevices()` function is not a client method. It receives broadcast packets on UDP port 23500 and gives one result for each serial number. It sends no data. [Device discovery](issues/07-device-discovery.md)
+
 ## Implementation steps
 
 1. Set the Node.js version in `.nvmrc` to 26. Set the package engine to `26.x`. Use the Node.js 26 type definitions. Build the ES module and its TypeScript declarations.
