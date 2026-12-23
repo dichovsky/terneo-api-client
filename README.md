@@ -22,6 +22,25 @@ console.log(telemetry.mode, telemetry.loadOn);
 
 The available sensors and settings are different on some models. If the device does not supply a value, the related field has the value `undefined`. Each read gives the device serial number. The `raw` field contains the full device response as a JSON object. For example, if `telemetry.raw["t.1"]` is `"416"`, then `telemetry.floorTemperatureCelsius` is `26`. [Telemetry fields](https://terneo-api.readthedocs.io/telemetry.html)
 
+## Find the devices
+
+`discoverDevices()` finds the devices on the LAN. Each device sends a broadcast packet to UDP port 23500 several times each minute. The function only receives packets. [Device search](https://terneo-api.readthedocs.io/broadcast.html)
+
+```js
+import { discoverDevices, TerneoClient } from "terneo-api-client";
+
+for (const { baseUrl, serialNumber } of await discoverDevices()) {
+  const client = new TerneoClient({ baseUrl, serialNumber });
+  console.log(serialNumber, (await client.getTelemetry()).floorTemperatureCelsius);
+}
+```
+
+The function receives packets for 30,000 milliseconds unless you set `durationMs`. It then gives one result for each serial number. To cancel the operation, supply an `AbortSignal` in `signal`. The computer must be on the same network segment as the devices, and its firewall must permit the packets.
+
+The packets have no authentication. A different computer on the LAN can send a packet with the serial number of your device. Thus, a correct serial number does not show that the address is correct. Before you use a result to change a device, compare `baseUrl` with the device address in your router.
+
+The function ignores packets of more than 1,024 bytes. It gives a maximum of 1,000 devices. The `displayReading` field contains the text on the device display. This text is not always a number.
+
 ## Client methods
 
 | Method | Result |
